@@ -1,0 +1,150 @@
+jobs:
+  build:
+    env: {}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ghcr.io
+          username: shanduur-auto
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - run: |-
+          docker \
+              buildx \
+              build \
+              --load \
+              --label=org.opencontainers.image.authors='anza-labs contributors' \
+              --label=org.opencontainers.image.created='${{ github.event.created_at }}' \
+              --label=org.opencontainers.image.revision='${{ github.sha }}' \
+              --label=org.opencontainers.image.source='https://github.com/anza-labs/docker-library' \
+              --label=org.opencontainers.image.url='${{ github.event.repository.html_url }}' \
+              --label=org.opencontainers.image.vendor='anza-labs' \
+              --target=${{ matrix.target }} \
+              --build-arg=VERSION=${{ matrix.version }} \
+              --build-arg=BASE_IMAGE=ghcr.io/anza-labs/library/distroless/static-rootless:latest \
+              --platform=linux/${{ matrix.arch }} \
+              --file=library/rex/Dockerfile \
+              --tag=ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}-${{ matrix.arch }} \
+              library/rex
+      - run: |-
+          docker \
+              push \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}-${{ matrix.arch }}
+      - run: curl -sL "https://github.com/google/go-containerregistry/releases/latest/download/go-containerregistry_$(uname -s)_$(uname -m).tar.gz" | tar xz -C /usr/local/bin crane
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - if: ${{ matrix.version != 'latest' }}
+        run: |-
+          cosign \
+              sign \
+              --yes \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}@$(crane digest ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}-${{ matrix.arch }})
+    strategy:
+      matrix:
+        arch:
+          - amd64
+        target:
+          - alpine-codex
+          - alpine-claude-code
+          - alpine-antigravity
+          - alpine-pi
+          - alpine-opencode
+          - alpine-crush
+          - alpine-all
+          - debian-codex
+          - debian-claude-code
+          - debian-antigravity
+          - debian-pi
+          - debian-opencode
+          - debian-crush
+          - debian-all
+          - rocky-codex
+          - rocky-claude-code
+          - rocky-antigravity
+          - rocky-pi
+          - rocky-opencode
+          - rocky-crush
+          - rocky-all
+        version:
+          - 1.0.1
+  promote:
+    env: {}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ghcr.io
+          username: shanduur-auto
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      - run: |-
+          docker \
+              manifest \
+              create \
+              --amend \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }} \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}-amd64
+      - run: |-
+          docker \
+              manifest \
+              annotate \
+              --arch=amd64 \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }} \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}-amd64
+      - run: |-
+          docker \
+              manifest \
+              push \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }}
+      - run: curl -sL "https://github.com/google/go-containerregistry/releases/latest/download/go-containerregistry_$(uname -s)_$(uname -m).tar.gz" | tar xz -C /usr/local/bin crane
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+      - if: ${{ matrix.version != 'latest' }}
+        run: |-
+          cosign \
+              sign \
+              --yes \
+              ghcr.io/anza-labs/library/rex/${{ matrix.target }}@$(crane digest ghcr.io/anza-labs/library/rex/${{ matrix.target }}:${{ matrix.version }})
+    strategy:
+      matrix:
+        target:
+          - alpine-codex
+          - alpine-claude-code
+          - alpine-antigravity
+          - alpine-pi
+          - alpine-opencode
+          - alpine-crush
+          - alpine-all
+          - debian-codex
+          - debian-claude-code
+          - debian-antigravity
+          - debian-pi
+          - debian-opencode
+          - debian-crush
+          - debian-all
+          - rocky-codex
+          - rocky-claude-code
+          - rocky-antigravity
+          - rocky-pi
+          - rocky-opencode
+          - rocky-crush
+          - rocky-all
+        version:
+          - 1.0.1
+name: release library/rex
+"on":
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/gen__library_rex.yaml
+      - library/rex/Dockerfile
+      - library/rex/pkg.toml
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  id-token: write
+  packages: write

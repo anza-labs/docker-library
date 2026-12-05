@@ -1,0 +1,28 @@
+versions = [
+# renovate: datasource=custom.rex packageName=rex
+    "1.0.1",
+]
+arch = ["amd64"]
+targets = [
+    "alpine-codex",
+    "alpine-claude-code",
+    "alpine-antigravity",
+    "alpine-pi",
+    "alpine-opencode",
+    "alpine-crush",
+    "alpine-all",
+    "debian-codex",
+    "debian-claude-code",
+    "debian-antigravity",
+    "debian-pi",
+    "debian-opencode",
+    "debian-crush",
+    "debian-all",
+    "rocky-codex",
+    "rocky-claude-code",
+    "rocky-antigravity",
+    "rocky-pi",
+    "rocky-opencode",
+    "rocky-crush",
+    "rocky-all",
+]
