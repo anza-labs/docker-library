@@ -13,6 +13,16 @@
     ".github/workflows/gen_*"
   ],
   "postUpdateOptions": ["gomodTidy", "gomodUpdateImportPaths"],
+  "customDatasources": {
+    "rex": {
+      "defaultRegistryUrlTemplate": "https://blob.superlogical.com/api/releases/rex/stable",
+      "transformTemplates": ["{\"releases\": [{\"version\": version}]}"]
+    },
+    "antigravity": {
+      "defaultRegistryUrlTemplate": "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json",
+      "transformTemplates": ["{\"releases\": [{\"version\": version}]}"]
+    }
+  },
   "customManagers": [
     {
       "customType": "regex",
