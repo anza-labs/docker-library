@@ -1,6 +1,6 @@
 versions = [
 # renovate: datasource=git-refs packageName=https://github.com/u-root/u-root currentValue=main
-    "610575b906e3e86d797cfa12ffb706db7e7d224b",
+    "b42b8ab77e5108143327530677cd940cf8d0f5fa",
 ]
 
 # renovate: datasource=docker
